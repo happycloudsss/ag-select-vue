@@ -8,9 +8,15 @@ Powerful popover grid selector built on [AG Grid](https://www.ag-grid.com/) + [F
 
 ## Install
 
+Not on npm yet — install straight from GitHub (the package builds itself on install):
+
 ```bash
-npm install ag-select-vue ag-grid-community ag-grid-vue3 vue
+npm install github:happycloudsss/ag-select-vue ag-grid-community ag-grid-vue3 vue
+# or pin a release:
+# npm install github:happycloudsss/ag-select-vue#v0.1.0
 ```
+
+> The npm name `ag-select-vue` is reserved; a registry release may follow later.
 
 ## Usage
 
