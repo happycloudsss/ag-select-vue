@@ -2,7 +2,9 @@
 
 Powerful popover grid selector built on [AG Grid](https://www.ag-grid.com/) + [Floating UI](https://floating-ui.com/), for Vue 3.
 
-> Sibling package for React: [`ag-select-react`](../ag-select-react).
+![ag-select-vue demo](docs/screenshot.png)
+
+> Sibling package for React: [`ag-select-react`](https://github.com/happycloudsss/ag-select-react).
 
 ## Install
 

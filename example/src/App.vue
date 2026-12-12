@@ -47,7 +47,7 @@ const rowValue = ref<Row[]>([tableRows[1]])
 </script>
 
 <template>
-  <main style="padding: 40px; font-family: system-ui, sans-serif; color: #101828">
+  <main style="padding: 40px; font-family: system-ui, sans-serif; color: #101828; background: #fff; min-height: 100vh">
     <h1>ag-select-vue · feature playground</h1>
 
     <section style="margin-bottom: 32px">

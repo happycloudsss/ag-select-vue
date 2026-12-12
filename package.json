@@ -12,6 +12,14 @@
     "vue"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/happycloudsss/ag-select-vue.git"
+  },
+  "homepage": "https://happycloudsss.github.io/ag-select-vue/",
+  "bugs": {
+    "url": "https://github.com/happycloudsss/ag-select-vue/issues"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"
