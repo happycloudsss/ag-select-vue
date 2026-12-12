@@ -114,6 +114,9 @@ export const AgSelect = defineComponent({
       type: Function as PropType<(keyword: string) => Promise<Row[]>>,
       default: undefined,
     },
+    /** Lazy search strategy: 'server' (default) re-queries `loadOptions` on search;
+     *  'local' loads once per open and filters the loaded rows locally. */
+    searchMode: { type: String as PropType<'server' | 'local'>, default: 'server' },
     /** Field used as the stable row identity. Default: 'id'. */
     rowKey: { type: String, default: 'id' },
     /** Field rendered in the trigger / chips. Default: label → name → id. */
@@ -249,13 +252,20 @@ export const AgSelect = defineComponent({
       }
     }
 
-    // lazy: load on every open, and on (debounced) search changes while open
+    // lazy + local: load the full set once per open; search filters locally afterwards
+    watch([open, () => props.searchMode], ([o, mode]) => {
+      if (o && props.loadOptions && mode === 'local') void load('')
+    })
+
+    // lazy + server (default): re-query on every open and on (debounced) search changes
     watch([open, debouncedSearch], ([o, kw]) => {
-      if (o && props.loadOptions) void load(kw)
+      if (o && props.loadOptions && props.searchMode === 'server') void load(kw)
     })
 
     const visibleRows = computed<Row[]>(() =>
-      props.loadOptions ? rows.value : filterRows(rows.value, debouncedSearch.value),
+      props.loadOptions && props.searchMode === 'server'
+        ? rows.value
+        : filterRows(rows.value, debouncedSearch.value),
     )
 
     // ---- selection ----

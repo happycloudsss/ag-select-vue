@@ -180,5 +180,23 @@ const rowValue = ref<Row[]>([tableRows[1]])
         empty-text="无匹配结果"
       />
     </section>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">9 · Lazy loading + local search (searchMode)</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        search-mode="local": loads once per open, then typing filters locally — no loading flash.
+      </p>
+      <AgSelect
+        :load-options="loadUsers"
+        :column-defs="[
+          { field: 'label', headerName: 'User', flex: 1 },
+          { field: 'role', headerName: 'Role', width: 110 },
+        ]"
+        search-mode="local"
+        multiple
+        :width="400"
+        placeholder="Pick users…"
+      />
+    </section>
   </main>
 </template>

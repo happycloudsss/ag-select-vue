@@ -50,7 +50,8 @@ const selected = defineModel<string[]>()
 - **Single or multi** selection over an AG Grid table (or a plain value list via `options`)
 - **Popover width** matches the trigger by default, configurable separately
 - **Search box** inside the popover (client-side filtering, or server-side via `loadOptions`)
-- **Lazy loading** — data loads when the popover opens, with a loading spinner
+- **Lazy loading** — data loads when the popover opens, with a loading spinner;
+  `search-mode="local"` loads once per open and filters search locally
 - **Select all** + selected/total **counts** in the popover footer (multi mode)
 - **Chips** for selected values: grow with content up to `maxRows`, individually removable
 - **Custom selected display** — the `label` scoped slot (or `renderLabel` prop) renders rich
@@ -68,6 +69,7 @@ const selected = defineModel<string[]>()
 | `columnDefs`   | `ColDef[]`                                      | id + label       | AG Grid column definitions                             |
 | `options`      | `Array<string \| number \| {label, value}>`     | —                | Simple value-list mode (derives rows, hides header)    |
 | `loadOptions`  | `(keyword: string) => Promise<Row[]>`           | —                | Lazy data source; loads on open and on search          |
+| `searchMode`   | `'server' \| 'local'`                           | `'server'`       | Lazy search: re-query `loadOptions`, or load once then filter locally |
 | `rowKey`       | `string`                                        | `'id'`           | Field used as the stable row identity                  |
 | `labelField`   | `string`                                        | label→name→id    | Field rendered in the trigger and chips                |
 | `renderLabel`  | `(row: Row) => VNodeChild`                      | —                | Custom rich display for selected rows (trigger/chips)  |
