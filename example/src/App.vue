@@ -213,5 +213,22 @@ const rowValue = ref<Row[]>([tableRows[1]])
         placeholder="Pick users…"
       />
     </section>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">11 · Disabled rows (isRowDisabled)</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        Rows with qty &lt; 10 are disabled: greyed out, not selectable, skipped by select-all.
+        Beta is pre-selected while disabled — it stays selected and can still be removed.
+      </p>
+      <AgSelect
+        :row-data="tableRows"
+        :column-defs="tableColumns"
+        multiple
+        :is-row-disabled="(row) => Number(row.qty) < 10"
+        :default-value="['2', '5']"
+        :width="420"
+        placeholder="Pick rows…"
+      />
+    </section>
   </main>
 </template>

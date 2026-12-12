@@ -41,6 +41,7 @@ import {
 import { agSelectGridTheme } from './theme'
 import { applySearch } from './keyword'
 import {
+  allowedSelectionKeys,
   getRowKey,
   getRowLabel,
   keysToValue,
@@ -55,6 +56,7 @@ import {
 export { containsKeyword, filterRows, applySearch } from './keyword'
 export { agSelectGridTheme }
 export {
+  allowedSelectionKeys,
   getRowKey,
   getRowLabel,
   keysToValue,
@@ -121,6 +123,12 @@ export const AgSelect = defineComponent({
      *  Receives the raw keyword; empty keywords skip matching entirely. */
     searchFilter: {
       type: Function as PropType<(row: Row, keyword: string) => boolean>,
+      default: undefined,
+    },
+    /** Disable specific rows: not selectable, skipped by select-all. A row that is
+     *  already selected stays selected (and can be deselected) even if disabled. */
+    isRowDisabled: {
+      type: Function as PropType<(row: Row) => boolean>,
       default: undefined,
     },
     /** Field used as the stable row identity. Default: 'id'. */
@@ -302,6 +310,9 @@ export const AgSelect = defineComponent({
     const resolveRow = (k: string) =>
       rowCache.get(k) ?? rows.value.find((r) => getRowKey(r, props.rowKey) === k)
 
+    const isDisabledRow = (row: Row | undefined) =>
+      row != null && (props.isRowDisabled?.(row) ?? false)
+
     const emitChange = (keys: string[]) => {
       if (!isControlled.value) uncontrolledKeys.value = keys
       const selectedRows = keys.map(resolveRow).filter((r): r is Row => r != null)
@@ -374,11 +385,21 @@ export const AgSelect = defineComponent({
       const api = apiRef.value
       if (!api || api.isDestroyed()) return
       const keys = api.getSelectedNodes().map((n) => getRowKey(n.data as Row, props.rowKey))
-      if (!sameKeySet(keys, selectedKeys.value)) emitChange(keys)
+      const allowed = allowedSelectionKeys(keys, selectedKeys.value, (k) =>
+        isDisabledRow(resolveRow(k)),
+      )
+      if (sameKeySet(allowed, selectedKeys.value)) {
+        if (!sameKeySet(allowed, keys)) syncSelection() // grid drift (e.g. a disabled row was checked) — snap back
+        return
+      }
+      emitChange(allowed)
     }
 
     const handleRowClicked = (e: RowClickedEvent) => {
-      const key = getRowKey(e.data as Row, props.rowKey)
+      const row = e.data as Row
+      const key = getRowKey(row, props.rowKey)
+      // disabled rows can only be deselected, never re-selected
+      if (isDisabledRow(row) && !selectedKeys.value.includes(key)) return
       if (props.multiple) {
         emitChange(toggleKey(selectedKeys.value, key, true))
       } else {
@@ -388,11 +409,13 @@ export const AgSelect = defineComponent({
     }
 
     // ---- derived selection UI ----
-    const visibleKeys = computed(() => visibleRows.value.map((r) => getRowKey(r, props.rowKey)))
+    const selectableVisibleKeys = computed(() =>
+      visibleRows.value.filter((r) => !isDisabledRow(r)).map((r) => getRowKey(r, props.rowKey)),
+    )
     const allVisibleSelected = computed(
       () =>
-        visibleKeys.value.length > 0 &&
-        visibleKeys.value.every((k) => selectedKeys.value.includes(k)),
+        selectableVisibleKeys.value.length > 0 &&
+        selectableVisibleKeys.value.every((k) => selectedKeys.value.includes(k)),
     )
     // trigger / chips display: label slot first, then renderLabel, then labelField text
     const displayLabel = (row: Row): VNodeChild =>
@@ -402,8 +425,12 @@ export const AgSelect = defineComponent({
       const row = selectedKeys.value[0] != null ? resolveRow(selectedKeys.value[0]) : undefined
       return row ? displayLabel(row) : (selectedKeys.value[0] ?? '')
     })
-    const rowSelection = computed<RowSelectionOptions>(() =>
-      props.multiple
+    const rowSelection = computed<RowSelectionOptions>(() => ({
+      isRowSelectable: (params) => {
+        const row = params.data as Row
+        return !isDisabledRow(row) || selectedKeys.value.includes(getRowKey(row, props.rowKey))
+      },
+      ...(props.multiple
         ? {
             mode: 'multiRow',
             checkboxes: true,
@@ -411,8 +438,8 @@ export const AgSelect = defineComponent({
             enableClickSelection: false,
             selectAll: 'filtered',
           }
-        : { mode: 'singleRow', checkboxes: false, enableClickSelection: false },
-    )
+        : { mode: 'singleRow', checkboxes: false, enableClickSelection: false }),
+    }))
 
     const onTriggerKeyDown = (e: KeyboardEvent) => {
       if (props.disabled) return
@@ -476,7 +503,16 @@ export const AgSelect = defineComponent({
                         selectedKeys.value.map((k) => {
                           const row = resolveRow(k)
                           const plain = row ? getRowLabel(row, props.labelField) : k
-                          return h('span', { class: 'ag-select-chip', key: k }, [
+                          return h(
+                            'span',
+                            {
+                              class:
+                                row && isDisabledRow(row)
+                                  ? 'ag-select-chip ag-select-chip--disabled'
+                                  : 'ag-select-chip',
+                              key: k,
+                            },
+                            [
                             h('span', { class: 'ag-select-chip-label' }, [row ? displayLabel(row) : k]),
                             h(
                               'button',
@@ -572,10 +608,14 @@ export const AgSelect = defineComponent({
                           onSelectionChanged: handleSelectionChanged,
                           onModelUpdated: syncSelection,
                           onRowClicked: handleRowClicked,
-                          getRowClass: (params: RowClassParams) =>
-                            selectedKeys.value.includes(getRowKey(params.data as Row, props.rowKey))
-                              ? 'ag-select-row-selected'
-                              : undefined,
+                          getRowClass: (params: RowClassParams) => {
+                            const row = params.data as Row
+                            const classes: string[] = []
+                            if (selectedKeys.value.includes(getRowKey(row, props.rowKey)))
+                              classes.push('ag-select-row-selected')
+                            if (isDisabledRow(row)) classes.push('ag-select-row-disabled')
+                            return classes.length ? classes : undefined
+                          },
                           onGridReady: (params: GridReadyEvent) => {
                             apiRef.value = params.api
                             syncSelection()
@@ -591,7 +631,9 @@ export const AgSelect = defineComponent({
                                   type: 'checkbox',
                                   checked: allVisibleSelected.value,
                                   onChange: () =>
-                                    emitChange(toggleVisibleKeys(selectedKeys.value, visibleKeys.value)),
+                                    emitChange(
+                                      toggleVisibleKeys(selectedKeys.value, selectableVisibleKeys.value),
+                                    ),
                                 }),
                                 ` ${props.selectAllText}`,
                               ])

@@ -71,6 +71,7 @@ const selected = defineModel<string[]>()
 | `loadOptions`  | `(keyword: string) => Promise<Row[]>`           | —                | Lazy data source; loads on open and on search          |
 | `searchMode`   | `'server' \| 'local'`                           | `'server'`       | Lazy search: re-query `loadOptions`, or load once then filter locally |
 | `searchFilter` | `(row: Row, keyword: string) => boolean`        | —                | Custom row matcher for local search (search specific fields, pinyin, …) |
+| `isRowDisabled`| `(row: Row) => boolean`                         | —                | Disable specific rows: not selectable, skipped by select-all |
 | `rowKey`       | `string`                                        | `'id'`           | Field used as the stable row identity                  |
 | `labelField`   | `string`                                        | label→name→id    | Field rendered in the trigger and chips                |
 | `renderLabel`  | `(row: Row) => VNodeChild`                      | —                | Custom rich display for selected rows (trigger/chips)  |
