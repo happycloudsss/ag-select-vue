@@ -1,24 +1,184 @@
 <script setup lang="ts">
-import { AgSelect } from 'ag-select-vue'
+import { ref } from 'vue'
+import { AgSelect, type Row } from 'ag-select-vue'
 import 'ag-select-vue/style.css'
 
-const rowData = [
-  { id: '1', label: 'Alpha', group: 'A' },
-  { id: '2', label: 'Beta', group: 'B' },
-  { id: '3', label: 'Gamma', group: 'A' },
-  { id: '4', label: 'Delta', group: 'C' },
+const tableRows: Row[] = [
+  { id: '1', label: 'Alpha', group: 'A', qty: 12 },
+  { id: '2', label: 'Beta', group: 'B', qty: 5 },
+  { id: '3', label: 'Gamma', group: 'A', qty: 23 },
+  { id: '4', label: 'Delta', group: 'C', qty: 8 },
+  { id: '5', label: 'Epsilon', group: 'B', qty: 17 },
+  { id: '6', label: 'Zeta', group: 'C', qty: 2 },
 ]
 
-const columnDefs = [
-  { field: 'id', headerName: 'ID', width: 90 },
-  { field: 'label', headerName: 'Label', flex: 1 },
-  { field: 'group', headerName: 'Group', width: 110 },
+const tableColumns = [
+  { field: 'id', headerName: 'ID', width: 80 },
+  { field: 'label', headerName: 'Name', flex: 1 },
+  { field: 'group', headerName: 'Group', width: 100 },
+  { field: 'qty', headerName: 'Qty', width: 90 },
 ]
+
+const allUsers: Row[] = Array.from({ length: 23 }, (_, i) => ({
+  id: String(i + 1),
+  label: `User ${String(i + 1).padStart(2, '0')}`,
+  role: i % 3 === 0 ? 'Admin' : i % 3 === 1 ? 'Editor' : 'Viewer',
+}))
+
+/** Mock server: 800ms latency, filters label/role by keyword. */
+const loadUsers = (keyword: string): Promise<Row[]> =>
+  new Promise((resolve) => {
+    setTimeout(() => {
+      const kw = keyword.trim().toLowerCase()
+      resolve(
+        kw
+          ? allUsers.filter(
+              (u) =>
+                String(u.label).toLowerCase().includes(kw) ||
+                String(u.role).toLowerCase().includes(kw),
+            )
+          : allUsers,
+      )
+    }, 800)
+  })
+
+const multiValue = ref<string[]>(['1', '3'])
+const rowValue = ref<Row[]>([tableRows[1]])
 </script>
 
 <template>
-  <main style="padding: 40px; font-family: system-ui, sans-serif">
-    <h1>ag-select · Vue playground</h1>
-    <AgSelect placeholder="Pick a row…" :row-data="rowData" :column-defs="columnDefs" />
+  <main style="padding: 40px; font-family: system-ui, sans-serif; color: #101828">
+    <h1>ag-select-vue · feature playground</h1>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">1 · Simple value dropdown</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        options mode: no column setup, no grid header, single select, clearable.
+      </p>
+      <AgSelect
+        :options="['React', 'Vue', 'Svelte', 'Solid', 'Angular']"
+        placeholder="Pick a framework…"
+        :width="260"
+      />
+    </section>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">2 · Table dropdown (single)</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        Header shown, popover width matches the trigger by default.
+      </p>
+      <AgSelect
+        :row-data="tableRows"
+        :column-defs="tableColumns"
+        :width="360"
+        placeholder="Pick a row…"
+      />
+    </section>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">3 · Table dropdown (multiple)</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        Checkboxes, select-all, selected/total counts, removable chips (max 2 rows), clear button.
+      </p>
+      <AgSelect
+        :row-data="tableRows"
+        :column-defs="tableColumns"
+        multiple
+        v-model="multiValue"
+        :width="420"
+        :max-rows="2"
+        placeholder="Pick rows…"
+      />
+      <pre style="margin: 10px 0 0; font-size: 12.5px; color: #475467">value = {{ JSON.stringify(multiValue) }}</pre>
+    </section>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">4 · Lazy loading + server-side search</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        Rows load on open (800ms mock latency) with a loading spinner; search re-queries the server.
+      </p>
+      <AgSelect
+        :load-options="loadUsers"
+        :column-defs="[
+          { field: 'label', headerName: 'User', flex: 1 },
+          { field: 'role', headerName: 'Role', width: 110 },
+        ]"
+        multiple
+        :width="400"
+        placeholder="Pick users…"
+      />
+    </section>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">5 · Panel &amp; layout control</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        Width: percentage CSS value + block layout. Popover: fixed 640px wide, 180px high.
+      </p>
+      <AgSelect
+        :row-data="tableRows"
+        :column-defs="tableColumns"
+        width="100%"
+        :panel-width="640"
+        :panel-height="180"
+        placeholder="Full-width trigger, fixed-size panel…"
+      />
+    </section>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">6 · Value contract (valueType)</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        valueType="row" binds full row objects instead of keys. Default is "key".
+      </p>
+      <AgSelect
+        :row-data="tableRows"
+        :column-defs="tableColumns"
+        multiple
+        value-type="row"
+        v-model="rowValue"
+        :width="420"
+        placeholder="Pick rows…"
+      />
+      <pre style="margin: 10px 0 0; font-size: 12.5px; color: #475467">value = {{ JSON.stringify(rowValue) }}</pre>
+    </section>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">7 · Custom selected display (label slot)</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        The #label scoped slot (or the renderLabel prop) customizes trigger/chips text for complex rows.
+      </p>
+      <AgSelect
+        :row-data="tableRows"
+        :column-defs="tableColumns"
+        multiple
+        :default-value="['2', '4']"
+        :width="420"
+        placeholder="Pick rows…"
+      >
+        <template #label="{ row }">
+          <span style="font-weight: 600">{{ row.label }}</span>
+          <span style="color: #98a2b3"> #{{ row.id }} · {{ row.group }}</span>
+        </template>
+      </AgSelect>
+    </section>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">8 · i18n labels</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        All visible texts are props: searchPlaceholder, selectAllText, countText, emptyText, loadingText.
+      </p>
+      <AgSelect
+        :row-data="tableRows"
+        :column-defs="tableColumns"
+        multiple
+        :default-value="['1', '2', '3']"
+        :width="420"
+        placeholder="请选择…"
+        search-placeholder="搜索关键字…"
+        select-all-text="全选"
+        count-text="已选 {selected} / 共 {total}"
+        loading-text="加载中…"
+        empty-text="无匹配结果"
+      />
+    </section>
   </main>
 </template>

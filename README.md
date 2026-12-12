@@ -17,34 +17,112 @@ npm install ag-select-vue ag-grid-community ag-grid-vue3 vue
 import { AgSelect } from 'ag-select-vue'
 import 'ag-select-vue/style.css'
 
-const rowData = [
-  { id: '1', label: 'Alpha' },
-  { id: '2', label: 'Beta' },
-]
-
-const columnDefs = [
-  { field: 'id', headerName: 'ID', width: 90 },
-  { field: 'label', headerName: 'Label', flex: 1 },
-]
+const selected = defineModel<string[]>()
 </script>
 
 <template>
-  <AgSelect placeholder="Pick a row…" :row-data="rowData" :column-defs="columnDefs" />
+  <!-- simple value dropdown (no header, no column setup) -->
+  <AgSelect :options="['React', 'Vue', 'Svelte']" />
+
+  <!-- table dropdown with multi-select, select-all and counts -->
+  <AgSelect
+    :row-data="rows"
+    :column-defs="columns"
+    multiple
+    v-model="selected"
+  />
+
+  <!-- lazy loading: rows load on open, search hits the server -->
+  <AgSelect :load-options="fetchUsers" multiple />
 </template>
 ```
 
+## Features
+
+- **Single or multi** selection over an AG Grid table (or a plain value list via `options`)
+- **Popover width** matches the trigger by default, configurable separately
+- **Search box** inside the popover (client-side filtering, or server-side via `loadOptions`)
+- **Lazy loading** — data loads when the popover opens, with a loading spinner
+- **Select all** + selected/total **counts** in the popover footer (multi mode)
+- **Chips** for selected values: grow with content up to `maxRows`, individually removable
+- **Custom selected display** — the `label` scoped slot (or `renderLabel` prop) renders rich
+  trigger/chips content from complex rows
+- **Clear button** on the trigger
+- **Fully localizable** — every visible string is a prop (`searchPlaceholder`, `selectAllText`,
+  `countText`, `emptyText`, `loadingText`)
+- Controlled (`modelValue`) or uncontrolled (`defaultValue`) selection
+
 ## Props
 
-| Prop          | Type                        | Default     | Description                                    |
-| ------------- | --------------------------- | ----------- | ---------------------------------------------- |
-| `placeholder` | `string`                    | `'Select…'` | Trigger text while nothing is selected         |
-| `rowData`     | `Record<string, unknown>[]` | sample rows | Rows rendered in the popover grid              |
-| `columnDefs`  | `ColDef[]`                  | id + label  | AG Grid column definitions                     |
-| `panelWidth`  | `number`                    | `480`       | Width of the grid area inside the popover (px) |
-| `panelHeight` | `number`                    | `280`       | Height of the grid area inside the popover (px)|
-| `className`   | `string`                    | `''`        | Extra class on the root element                |
+| Prop           | Type                                            | Default          | Description                                            |
+| -------------- | ----------------------------------------------- | ---------------- | ------------------------------------------------------ |
+| `rowData`      | `Row[]`                                         | sample rows      | Rows rendered in the popover grid                      |
+| `columnDefs`   | `ColDef[]`                                      | id + label       | AG Grid column definitions                             |
+| `options`      | `Array<string \| number \| {label, value}>`     | —                | Simple value-list mode (derives rows, hides header)    |
+| `loadOptions`  | `(keyword: string) => Promise<Row[]>`           | —                | Lazy data source; loads on open and on search          |
+| `rowKey`       | `string`                                        | `'id'`           | Field used as the stable row identity                  |
+| `labelField`   | `string`                                        | label→name→id    | Field rendered in the trigger and chips                |
+| `renderLabel`  | `(row: Row) => VNodeChild`                      | —                | Custom rich display for selected rows (trigger/chips)  |
+| `multiple`     | `boolean`                                       | `false`          | Multi-select: checkboxes, select-all, counts, chips    |
+| `valueType`    | `'key' \| 'row'`                                | `'key'`          | Value contract: row keys or full row objects           |
+| `modelValue`   | `string \| string[] \| Row \| Row[] \| null`    | —                | Controlled selected value(s) (`v-model`)               |
+| `defaultValue` | `string \| string[] \| Row \| Row[] \| null`    | —                | Uncontrolled initial selected value(s)                 |
+| `change`       | `(value, selectedRows: Row[]) => void`          | —                | Emits with the new value(s) and full selected rows     |
+| `clearable`    | `boolean`                                       | `true`           | Clear button on the trigger when something is selected |
+| `width`        | `number \| string`                              | —                | Trigger width: px number or any CSS width (`'50%'` …)  |
+| `block`        | `boolean`                                       | `false`          | Full-width block layout                                |
+| `placeholder`  | `string`                                        | `'Select…'`      | Trigger text while nothing is selected                 |
+| `disabled`     | `boolean`                                       | `false`          | Disabled state                                         |
+| `maxRows`      | `number`                                        | `3`              | Max rows the chip area grows to before scrolling       |
+| `panelWidth`   | `number \| 'match'`                             | `'match'`        | Popover width: equal to trigger, or fixed px           |
+| `panelHeight`  | `number \| 'auto'`                              | `280`            | Popover grid area height (px)                          |
+| `showHeader`   | `boolean`                                       | `true`¹          | Show the grid header (table) or hide it (simple list)  |
+| `showSearch`   | `boolean`                                       | `true`           | Search box inside the popover                          |
+| `showSelectAll`| `boolean`                                       | `true`           | Footer select-all checkbox (multiple mode)             |
+| `showCount`    | `boolean`                                       | `true`           | Footer `N selected / M total` (multiple mode)          |
+| `emptyText`    | `string`                                        | `'No results'`   | Empty state text                                       |
+| `loadingText`  | `string`                                        | `'Loading…'`     | Loading overlay text                                   |
+| `searchPlaceholder` | `string`                                 | `'Search…'`      | Search input placeholder                               |
+| `selectAllText`| `string`                                        | `'Select all'`   | Footer select-all label                                |
+| `countText`    | `string`                                        | `'{selected} selected / {total} total'` | Counts template (`{selected}`/`{total}`)  |
+| `className`    | `string`                                        | —                | Extra class on the root element                        |
 
-The helpers `containsKeyword` (case-insensitive row filtering) and `agSelectGridTheme` (compact AG Grid theme) are re-exported from the package root.
+¹ Default `false` when `options` is used.
+
+Helpers re-exported from the package root: `containsKeyword`, `filterRows`, `getRowKey`,
+`getRowLabel`, `toggleKey`, `toggleVisibleKeys`, `sameKeySet`, `normalizeKeys`,
+`valueToKeys`, `keysToValue`, `agSelectGridTheme`.
+
+## Slots
+
+| Slot    | Scope     | Description                                                                    |
+| ------- | --------- | ------------------------------------------------------------------------------ |
+| `label` | `{ row }` | Custom display of a selected row in the trigger / chips. Wins over `renderLabel`. |
+
+```vue
+<AgSelect :row-data="rows" multiple>
+  <template #label="{ row }">
+    <b>{{ row.label }}</b> <small>#{{ row.id }}</small>
+  </template>
+</AgSelect>
+```
+
+## Value contracts (`valueType`)
+
+- **`'key'`** (default): the value is the row key (`rowKey` field, default `'id'`, stringified).
+  Single select → `string | null`, multiple → `string[]`. Lightweight and serializable.
+- **`'row'`**: the value is the full row object.
+  Single select → `Row | null`, multiple → `Row[]`. Rows are remembered internally, so values
+  stay intact even when selected rows leave the current data set (search filtering, lazy reloads).
+
+Both contracts always resolve selected rows through the `change` event's second argument
+(`selectedRows: Row[]`). `getRowKey`/`keysToValue`/`valueToKeys` are exported for conversions.
+
+## Theming
+
+The stylesheet exposes CSS variables: `--ag-select-border`, `--ag-select-bg`,
+`--ag-select-text`, `--ag-select-accent`, `--ag-select-chip-bg`, `--ag-select-chip-text`,
+`--ag-select-selected-bg`, `--ag-select-panel-bg`, `--ag-select-placeholder`, `--ag-select-arrow`.
 
 ## Development
 
@@ -55,7 +133,7 @@ pnpm test      # vitest
 pnpm typecheck
 pnpm lint
 
-cd example && pnpm dev   # demo app
+cd example && pnpm dev   # feature playground
 ```
 
 ## License
