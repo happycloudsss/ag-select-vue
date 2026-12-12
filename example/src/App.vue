@@ -198,5 +198,20 @@ const rowValue = ref<Row[]>([tableRows[1]])
         placeholder="Pick users…"
       />
     </section>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">10 · Custom search filter (searchFilter)</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        Only the Name column is searched here: try "admin" (no match) vs "user 03".
+      </p>
+      <AgSelect
+        :load-options="loadUsers"
+        search-mode="local"
+        :search-filter="(row, kw) => String(row.label).toLowerCase().includes(kw.trim().toLowerCase())"
+        multiple
+        :width="400"
+        placeholder="Pick users…"
+      />
+    </section>
   </main>
 </template>

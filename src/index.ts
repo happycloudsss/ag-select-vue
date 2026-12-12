@@ -39,7 +39,7 @@ import {
   type FloatingElement,
 } from '@floating-ui/vue'
 import { agSelectGridTheme } from './theme'
-import { filterRows } from './keyword'
+import { applySearch } from './keyword'
 import {
   getRowKey,
   getRowLabel,
@@ -52,7 +52,7 @@ import {
   type SelectValue,
 } from './selection'
 
-export { containsKeyword, filterRows } from './keyword'
+export { containsKeyword, filterRows, applySearch } from './keyword'
 export { agSelectGridTheme }
 export {
   getRowKey,
@@ -117,6 +117,12 @@ export const AgSelect = defineComponent({
     /** Lazy search strategy: 'server' (default) re-queries `loadOptions` on search;
      *  'local' loads once per open and filters the loaded rows locally. */
     searchMode: { type: String as PropType<'server' | 'local'>, default: 'server' },
+    /** Custom row matcher for local search (any data mode, and lazy 'local' mode).
+     *  Receives the raw keyword; empty keywords skip matching entirely. */
+    searchFilter: {
+      type: Function as PropType<(row: Row, keyword: string) => boolean>,
+      default: undefined,
+    },
     /** Field used as the stable row identity. Default: 'id'. */
     rowKey: { type: String, default: 'id' },
     /** Field rendered in the trigger / chips. Default: label → name → id. */
@@ -265,7 +271,7 @@ export const AgSelect = defineComponent({
     const visibleRows = computed<Row[]>(() =>
       props.loadOptions && props.searchMode === 'server'
         ? rows.value
-        : filterRows(rows.value, debouncedSearch.value),
+        : applySearch(rows.value, debouncedSearch.value, props.searchFilter),
     )
 
     // ---- selection ----
