@@ -50,6 +50,7 @@ import {
   toggleVisibleKeys,
   valueToKeys,
   type Row,
+  type RowKeySelector,
   type SelectValue,
 } from './selection'
 
@@ -66,7 +67,7 @@ export {
   toggleVisibleKeys,
   valueToKeys,
 } from './selection'
-export type { Row, SelectValue }
+export type { Row, RowKeySelector, SelectValue }
 
 /** Value prop type: row keys ('key' contract) or full rows ('row' contract). */
 export type AgSelectValue = SelectValue
@@ -131,8 +132,11 @@ export const AgSelect = defineComponent({
       type: Function as PropType<(row: Row) => boolean>,
       default: undefined,
     },
-    /** Field used as the stable row identity. Default: 'id'. */
-    rowKey: { type: String, default: 'id' },
+    /** Row identity: a field name (default `'id'`) or a key function for composite keys. */
+    rowKey: {
+      type: [String, Function] as PropType<RowKeySelector>,
+      default: 'id',
+    },
     /** Field rendered in the trigger / chips. Default: label → name → id. */
     labelField: { type: String, default: undefined },
     /** Custom display for a selected row in the trigger / chips (overrides `labelField`).

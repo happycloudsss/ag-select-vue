@@ -25,6 +25,14 @@ const allUsers: Row[] = Array.from({ length: 23 }, (_, i) => ({
   role: i % 3 === 0 ? 'Admin' : i % 3 === 1 ? 'Editor' : 'Viewer',
 }))
 
+// no single id field: dept+code together identify a row
+const compositeRows: Row[] = [
+  { dept: 'A', code: 'x1', label: 'Alpha (A/x1)' },
+  { dept: 'A', code: 'x2', label: 'Alpha (A/x2)' },
+  { dept: 'B', code: 'x1', label: 'Beta (B/x1)' },
+  { dept: 'B', code: 'x2', label: 'Beta (B/x2)' },
+]
+
 /** Mock server: 800ms latency, filters label/role by keyword. */
 const loadUsers = (keyword: string): Promise<Row[]> =>
   new Promise((resolve) => {
@@ -44,6 +52,7 @@ const loadUsers = (keyword: string): Promise<Row[]> =>
 
 const multiValue = ref<string[]>(['1', '3'])
 const rowValue = ref<Row[]>([tableRows[1]])
+const compositeValue = ref<string[]>(['A/x1'])
 </script>
 
 <template>
@@ -229,6 +238,28 @@ const rowValue = ref<Row[]>([tableRows[1]])
         :width="420"
         placeholder="Pick rows…"
       />
+    </section>
+
+    <section style="margin-bottom: 32px">
+      <h2 style="margin: 0 0 4px; font-size: 17px">12 · Composite keys (rowKey as function)</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #667085">
+        Rows are identified by dept+code combined — note "x1" appears under two depts.
+        Keys in the value are "A/x1" style, not JSON snapshots.
+      </p>
+      <AgSelect
+        :row-data="compositeRows"
+        :column-defs="[
+          { field: 'dept', headerName: 'Dept', width: 90 },
+          { field: 'code', headerName: 'Code', width: 100 },
+          { field: 'label', headerName: 'Label', flex: 1 },
+        ]"
+        :row-key="(row) => `${row.dept}/${row.code}`"
+        multiple
+        v-model="compositeValue"
+        :width="420"
+        placeholder="Pick rows…"
+      />
+      <pre style="margin: 10px 0 0; font-size: 12.5px; color: #475467">value = {{ JSON.stringify(compositeValue) }}</pre>
     </section>
   </main>
 </template>
